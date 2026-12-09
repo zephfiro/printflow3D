@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   GripVertical,
   Plus,
   Search,
+  Settings as SettingsIcon,
   StickyNote,
   Table2,
   Trash2,
@@ -46,12 +47,11 @@ interface ToastItem {
   tone: 'default' | 'warn';
 }
 
-const TABS: { id: TabId; label: string }[] = [
+const TABS: { id: Exclude<TabId, 'settings'>; label: string }[] = [
   { id: 'orders', label: 'Pedidos' },
   { id: 'filaments', label: 'Filamentos' },
   { id: 'printers', label: 'Impressoras' },
   { id: 'customers', label: 'Clientes' },
-  { id: 'settings', label: 'Configurações' },
 ];
 
 type DeliveredPeriodFilter = '7d' | '30d' | 'all';
@@ -65,12 +65,19 @@ const DELIVERED_PERIOD_OPTIONS: { id: DeliveredPeriodFilter; label: string }[] =
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [currentTab, setCurrentTab] = useState<TabId>('orders');
+  const [lastMainTab, setLastMainTab] =
+    useState<Exclude<TabId, 'settings'>>('orders');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [deliveredPeriod, setDeliveredPeriod] =
     useState<DeliveredPeriodFilter>('7d');
   const [draggedOrderId, setDraggedOrderId] = useState<number | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<OrderStatus | null>(null);
+  const touchStartRef = useRef<{
+    x: number;
+    y: number;
+    ignore: boolean;
+  } | null>(null);
 
   // Modals
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -99,6 +106,93 @@ export default function App() {
     setWasteInput(state.settings.wastePercent);
     setLaborInput(state.settings.laborHourCost);
   }, [state.settings]);
+
+  const selectTab = (tab: TabId) => {
+    if (tab !== 'settings') {
+      setLastMainTab(tab);
+    }
+    setCurrentTab(tab);
+  };
+
+  const handleToggleSettings = () => {
+    if (currentTab === 'settings') {
+      setCurrentTab(lastMainTab);
+    } else {
+      setCurrentTab('settings');
+    }
+  };
+
+  const hasOpenModal =
+    orderModalOpen ||
+    filamentModalOpen ||
+    printerModalOpen ||
+    customerModalOpen ||
+    deliveredModalOpen ||
+    quoteOrderId !== null ||
+    dialogConfig !== null;
+
+  const handleMainTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (
+      typeof window === 'undefined' ||
+      window.innerWidth >= 768 ||
+      e.touches.length !== 1 ||
+      hasOpenModal
+    ) {
+      touchStartRef.current = null;
+      return;
+    }
+
+    const target = e.target as HTMLElement | null;
+    const isInteractive = Boolean(
+      target?.closest('input, select, textarea, a'),
+    );
+
+    let hasHorizontalScroll = false;
+    let node: HTMLElement | null = target;
+    while (node && node !== e.currentTarget) {
+      if (node.scrollWidth > node.clientWidth + 4) {
+        hasHorizontalScroll = true;
+        break;
+      }
+      node = node.parentElement;
+    }
+
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      ignore: isInteractive || hasHorizontalScroll,
+    };
+  };
+
+  const handleMainTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || start.ignore || e.changedTouches.length !== 1) return;
+
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+    if (currentTab === 'settings') {
+      if (dx > 0) {
+        setCurrentTab(lastMainTab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const currentIdx = TABS.findIndex((t) => t.id === currentTab);
+    if (currentIdx === -1) return;
+
+    if (dx < 0 && currentIdx < TABS.length - 1) {
+      selectTab(TABS[currentIdx + 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (dx > 0 && currentIdx > 0) {
+      selectTab(TABS[currentIdx - 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const showToast = (
     message: string,
@@ -715,8 +809,8 @@ export default function App() {
 
       {/* Top Navigation */}
       <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-6">
-          <div className="flex items-center gap-3 shrink-0">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:gap-4 md:px-6">
+          <div className="order-1 flex items-center gap-3 shrink-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-xs font-bold text-white">
               3D
             </div>
@@ -725,15 +819,15 @@ export default function App() {
             </span>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1 rounded-lg bg-zinc-100 p-1">
+          <nav className="order-3 grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-zinc-100 p-1 md:order-2 md:flex md:w-auto">
             {TABS.map((tab) => {
               const active = currentTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setCurrentTab(tab.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition whitespace-nowrap shrink-0 ${
+                  onClick={() => selectTab(tab.id)}
+                  className={`rounded-md px-2 py-1.5 text-center text-xs font-medium transition whitespace-nowrap shrink-0 md:px-3 ${
                     active
                       ? 'bg-white text-zinc-900 shadow-sm'
                       : 'text-zinc-600 hover:text-zinc-900'
@@ -745,31 +839,30 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="order-2 flex items-center justify-end shrink-0 md:order-3">
             <button
               type="button"
-              onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 whitespace-nowrap"
+              onClick={handleToggleSettings}
+              title="Configurações"
+              aria-label="Configurações"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                currentTab === 'settings'
+                  ? 'border-zinc-900 bg-zinc-900 text-white'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+              }`}
             >
-              <Download className="h-3.5 w-3.5" />
-              Exportar
+              <SettingsIcon className="h-4 w-4" />
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 whitespace-nowrap">
-              <Upload className="h-3.5 w-3.5" />
-              Importar
-              <input
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={handleImportBackup}
-              />
-            </label>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1440px] p-4 md:p-6">
+      <main
+        onTouchStart={handleMainTouchStart}
+        onTouchEnd={handleMainTouchEnd}
+        className="mx-auto min-h-[calc(100vh-4.5rem)] max-w-[1440px] p-4 touch-pan-y md:p-6"
+      >
         {/* TAB: ORDERS */}
         {currentTab === 'orders' && (
           <section className="space-y-6">
@@ -1551,6 +1644,36 @@ export default function App() {
                   </button>
                 </div>
               </form>
+            </div>
+
+            <div className="max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+              <h2 className="text-base font-bold text-zinc-900">
+                Backup de Dados (JSON)
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                Exporte seus pedidos, filamentos, impressoras e clientes ou
+                restaure um arquivo salvo anteriormente.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Exportar Backup
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 whitespace-nowrap">
+                  <Upload className="h-3.5 w-3.5" />
+                  Importar Backup
+                  <input
+                    type="file"
+                    accept=".json"
+                    className="hidden"
+                    onChange={handleImportBackup}
+                  />
+                </label>
+              </div>
             </div>
           </section>
         )}
