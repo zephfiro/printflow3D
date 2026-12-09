@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrintFlow 3D — Gerenciador de Pedidos & Estoque</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #fafafa; color: #09090b; }
+    .kanban-scroll::-webkit-scrollbar { height: 8px; }
+    .kanban-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 999px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <!-- Top Navbar -->
+  <header class="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-white font-bold text-sm">
+          3D
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-zinc-900">PrintFlow 3D</h1>
+          <p class="text-xs text-zinc-500">ERP Enxuto • Memória Local</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap items-center gap-1 rounded-lg bg-zinc-100 p-1" id="main-tabs">
+        <button data-tab="orders" class="tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition">Pedidos (Kanban)</button>
+        <button data-tab="filaments" class="tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition">Filamentos</button>
+        <button data-tab="printers" class="tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition">Impressoras</button>
+        <button data-tab="customers" class="tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition">Clientes</button>
+        <button data-tab="settings" class="tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition">Configurações</button>
+      </nav>
+
+      <!-- Backup Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="exportBackup()" class="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+          Exportar Backup
+        </button>
+        <label class="cursor-pointer rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+          Importar
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-[1440px] p-4 md:p-6">
+    <!-- TAB: ORDERS -->
+    <section id="view-orders" class="tab-view space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Produção & Pedidos 3D</h2>
+          <p class="text-sm text-zinc-500">Orçamentos com custo real, fila de impressão e baixa automática por gramas.</p>
+        </div>
+        <button onclick="openOrderModal()" class="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-zinc-800">
+          <span>+ Novo Pedido / Orçamento</span>
+        </button>
+      </div>
+
+      <!-- KPIs -->
+      <div id="kpi-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+      <!-- Kanban Board -->
+      <div id="kanban-board" class="kanban-scroll grid grid-cols-1 gap-4 pb-4 md:grid-cols-5"></div>
+    </section>
+
+    <!-- TAB: FILAMENTS -->
+    <section id="view-filaments" class="tab-view hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Estoque de Filamentos & Resinas</h2>
+          <p class="text-sm text-zinc-500">Controle de rolos abertos e alerta automático abaixo de 250g.</p>
+        </div>
+        <button onclick="openFilamentModal()" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+          + Novo Rolo / Frasco
+        </button>
+      </div>
+      <div id="filaments-grid" class="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4"></div>
+    </section>
+
+    <!-- TAB: PRINTERS -->
+    <section id="view-printers" class="tab-view hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Parque de Impressoras</h2>
+          <p class="text-sm text-zinc-500">Consumo elétrico (Watts) e taxa de depreciação/manutenção por hora.</p>
+        </div>
+        <button onclick="openPrinterModal()" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+          + Nova Impressora
+        </button>
+      </div>
+      <div id="printers-grid" class="grid grid-cols-1 gap-4 md:grid-cols-3"></div>
+    </section>
+
+    <!-- TAB: CUSTOMERS -->
+    <section id="view-customers" class="tab-view hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Clientes</h2>
+          <p class="text-sm text-zinc-500">Histórico de contatos e acesso rápido ao WhatsApp.</p>
+        </div>
+        <button onclick="openCustomerModal()" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+          + Novo Cliente
+        </button>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
+            <tr>
+              <th class="px-4 py-3">Nome</th>
+              <th class="px-4 py-3">WhatsApp</th>
+              <th class="px-4 py-3">Cidade / Obs.</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="customers-table" class="divide-y divide-zinc-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="view-settings" class="tab-view hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight">Parâmetros de Cálculo</h2>
+        <p class="text-sm text-zinc-500">Defina os valores base da sua região e oficina.</p>
+      </div>
+
+      <div class="max-w-xl rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <form onsubmit="saveSettings(event)" class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700">Tarifa Energia (R$/kWh)</label>
+              <input id="set-kwh" type="number" step="0.01" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700">Perda / Suporte (%)</label>
+              <input id="set-waste" type="number" step="1" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700">Hora Pós-Proc. (R$)</label>
+              <input id="set-labor" type="number" step="1" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <button type="submit" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+              Salvar Configurações
+            </button>
+            <button type="button" onclick="resetDemoData()" class="text-xs font-medium text-red-600 hover:underline">
+              Resetar para dados de exemplo
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: NEW ORDER + 3D CALCULATOR -->
+  <div id="modal-order" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
+    <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Novo Pedido + Calculadora 3D</h3>
+        <button onclick="closeModal('modal-order')" class="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">✕</button>
+      </div>
+
+      <form id="order-form" onsubmit="saveOrder(event)" class="space-y-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Cliente Cadastrado</label>
+            <select id="ord-customer" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" onchange="toggleNewCustomer()"></select>
+          </div>
+          <div id="new-customer-fields" class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700">Novo Cliente</label>
+              <input id="ord-new-cust-name" type="text" placeholder="Nome" class="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700">WhatsApp</label>
+              <input id="ord-new-cust-phone" type="text" placeholder="11999999999" class="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Nome da Peça / Projeto *</label>
+            <input id="ord-part" type="text" required placeholder="Ex: Organizador Gridfinity 4x4" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Quantidade *</label>
+            <input id="ord-qty" type="number" min="1" value="1" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Filamento / Resina *</label>
+            <select id="ord-filament" onchange="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required></select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Impressora *</label>
+            <select id="ord-printer" onchange="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Peso un. (g) *</label>
+            <input id="ord-weight" type="number" min="1" value="65" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Tempo Impr. (min) *</label>
+            <input id="ord-minutes" type="number" min="1" value="140" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" required />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Pós-Proc. (min)</label>
+            <input id="ord-post" type="number" min="0" value="10" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Extras (R$)</label>
+            <input id="ord-extras" type="number" step="0.5" min="0" value="0" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Canal de Venda</label>
+            <select id="ord-channel" onchange="applyChannelFee()" class="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-sm">
+              <option value="WhatsApp" data-fee="0">WhatsApp / Pix (0%)</option>
+              <option value="Cartão" data-fee="5">Link / Cartão (5%)</option>
+              <option value="Shopee" data-fee="20">Shopee (20%)</option>
+              <option value="Mercado Livre" data-fee="18">Mercado Livre (18%)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Taxa Canal (%)</label>
+            <input id="ord-fee" type="number" step="0.5" min="0" max="60" value="0" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Margem Lucro (%)</label>
+            <input id="ord-margin" type="number" min="0" value="120" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Preço Fechado (R$)</label>
+            <input id="ord-custom-price" type="number" step="0.01" min="0" placeholder="Automático" oninput="updateOrderPreview()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Sinal já pago (R$)</label>
+            <input id="ord-deposit" type="number" step="0.01" min="0" value="0" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Prazo de Entrega</label>
+            <input id="ord-due" type="date" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- Live Cost Breakdown -->
+        <div class="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
+          <div class="mb-2 flex flex-wrap justify-between gap-2 text-xs text-zinc-500">
+            <span id="prev-breakdown-mat">Material: R$ 0,00</span>
+            <span id="prev-breakdown-energy">Energia + Máq.: R$ 0,00</span>
+            <span id="prev-breakdown-labor">Pós + Extras: R$ 0,00</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 border-t border-zinc-200 pt-2.5 text-center">
+            <div>
+              <p class="text-[11px] uppercase tracking-wide text-zinc-500">Custo Real</p>
+              <p id="prev-cost" class="text-base font-bold text-zinc-900">R$ 0,00</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wide text-zinc-500">Preço Venda</p>
+              <p id="prev-price" class="text-base font-bold text-blue-600">R$ 0,00</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wide text-zinc-500">Lucro Líquido</p>
+              <p id="prev-profit" class="text-base font-bold text-emerald-600">R$ 0,00</p>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+          Criar Pedido no Kanban
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FILAMENT -->
+  <div id="modal-filament" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Novo Filamento / Resina</h3>
+        <button onclick="closeModal('modal-filament')" class="rounded-md p-1 text-zinc-400 hover:bg-zinc-100">✕</button>
+      </div>
+      <form onsubmit="saveFilament(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Marca *</label>
+            <input id="fil-brand" type="text" required placeholder="Ex: 3D Lab, Voolt" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Material *</label>
+            <input id="fil-material" type="text" required value="PLA" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Cor *</label>
+            <input id="fil-color" type="text" required placeholder="Ex: Preto Fosco" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Amostra</label>
+            <input id="fil-hex" type="color" value="#18181b" class="h-9 w-full cursor-pointer rounded-md border border-zinc-300 p-1" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Peso Inicial (g/ml)</label>
+            <input id="fil-weight" type="number" min="50" value="1000" required class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Valor Pago (R$)</label>
+            <input id="fil-price" type="number" step="0.01" min="1" value="115" required class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+          Adicionar ao Estoque
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PRINTER -->
+  <div id="modal-printer" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Nova Impressora 3D</h3>
+        <button onclick="closeModal('modal-printer')" class="rounded-md p-1 text-zinc-400 hover:bg-zinc-100">✕</button>
+      </div>
+      <form onsubmit="savePrinter(event)" class="space-y-4">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-zinc-700">Apelido *</label>
+          <input id="pri-name" type="text" required placeholder="Ex: Bambu A1 #02" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-zinc-700">Modelo *</label>
+          <input id="pri-model" type="text" required placeholder="Ex: Bambu Lab A1 Combo" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Consumo Médio (W)</label>
+            <input id="pri-watts" type="number" min="10" value="150" required class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700">Depreciação/hora (R$)</label>
+            <input id="pri-dep" type="number" step="0.1" min="0" value="1.5" required class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+          Salvar Impressora
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOMER -->
+  <div id="modal-customer" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Novo Cliente</h3>
+        <button onclick="closeModal('modal-customer')" class="rounded-md p-1 text-zinc-400 hover:bg-zinc-100">✕</button>
+      </div>
+      <form onsubmit="saveCustomer(event)" class="space-y-4">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-zinc-700">Nome *</label>
+          <input id="cus-name" type="text" required class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-zinc-700">WhatsApp (somente números)</label>
+          <input id="cus-phone" type="text" placeholder="11999999999" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-zinc-700">Cidade / Observações</label>
+          <input id="cus-notes" type="text" placeholder="São Paulo - SP" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+          Cadastrar Cliente
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QUOTE / WHATSAPP / PRINT -->
+  <div id="modal-quote" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
+      <div class="no-print mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Resumo / Orçamento para Cliente</h3>
+        <button onclick="closeModal('modal-quote')" class="rounded-md p-1 text-zinc-400 hover:bg-zinc-100">✕</button>
+      </div>
+      <div id="quote-content" class="space-y-4"></div>
+      <div class="no-print mt-6 flex flex-wrap gap-2">
+        <button onclick="copyWhatsAppQuote()" class="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+          Copiar p/ WhatsApp
+        </button>
+        <button onclick="window.print()" class="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50">
+          Imprimir / Salvar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'printflow_erp_3d_v1';
+
+    const STATUS_COLUMNS = [
+      { key: 'quote', label: 'Orçamento', badge: 'bg-zinc-100 text-zinc-700 border-zinc-200' },
+      { key: 'queued', label: 'Na Fila', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+      { key: 'printing', label: 'Imprimindo', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+      { key: 'post_processing', label: 'Pós-Proc.', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+      { key: 'ready', label: 'Pronto / Enviado', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    ];
+
+    function getDefaultState() {
+      return {
+        settings: { kwhPrice: 0.95, wastePercent: 5, laborHourCost: 35 },
+        customers: [
+          { id: 1, name: 'Lucas Mendes', whatsapp: '11988887777', notes: 'São Paulo - SP' },
+          { id: 2, name: 'Marina Costa', whatsapp: '21977776666', notes: 'Rio de Janeiro - RJ' },
+        ],
+        printers: [
+          { id: 1, name: 'Bambu A1 #01', model: 'Bambu Lab A1', watts: 150, depreciationPerHour: 1.50, status: 'printing' },
+          { id: 2, name: 'Ender 3 V3 #02', model: 'Creality Ender 3 V3', watts: 180, depreciationPerHour: 1.00, status: 'idle' },
+        ],
+        filaments: [
+          { id: 1, brand: '3D Lab', material: 'PLA', colorName: 'Preto Fosco', hexColor: '#18181b', weightInitial: 1000, weightCurrent: 760, pricePaid: 115.00, active: true },
+          { id: 2, brand: 'Voolt3D', material: 'PETG', colorName: 'Branco Neve', hexColor: '#f4f4f5', weightInitial: 1000, weightCurrent: 210, pricePaid: 129.90, active: true },
+          { id: 3, brand: 'Elegoo', material: 'PLA+', colorName: 'Azul Royal', hexColor: '#2563eb', weightInitial: 1000, weightCurrent: 920, pricePaid: 109.90, active: true },
+        ],
+        orders: [
+          {
+            id: 101,
+            code: 'PED-0001',
+            customerId: 1,
+            partName: 'Suporte Controle PS5 + Headset',
+            quantity: 2,
+            filamentId: 1,
+            printerId: 1,
+            weightG: 120,
+            printMinutes: 210,
+            postMinutes: 15,
+            extrasCost: 4.00,
+            failedWeightG: 0,
+            filamentDeducted: true,
+            salesChannel: 'WhatsApp',
+            channelFeePercent: 0,
+            totalCost: 47.48,
+            totalPrice: 110.00,
+            depositPaid: 55.00,
+            dueDate: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0],
+            status: 'printing',
+            createdAt: new Date().toISOString(),
+          },
+          {
+            id: 102,
+            code: 'PED-0002',
+            customerId: 2,
+            partName: 'Kit Organizadores Gaveta (6 pçs)',
+            quantity: 1,
+            filamentId: 3,
+            printerId: 2,
+            weightG: 180,
+            printMinutes: 300,
+            postMinutes: 0,
+            extrasCost: 0,
+            failedWeightG: 0,
+            filamentDeducted: false,
+            salesChannel: 'Shopee',
+            channelFeePercent: 20,
+            totalCost: 26.20,
+            totalPrice: 75.00,
+            depositPaid: 0,
+            dueDate: new Date(Date.now() + 86400000 * 5).toISOString().split('T')[0],
+            status: 'quote',
+            createdAt: new Date().toISOString(),
+          }
+        ],
+        nextIds: { customer: 3, printer: 3, filament: 4, order: 103, orderCodeNum: 3 }
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'orders';
+    let activeQuoteOrderId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const def = getDefaultState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+      return def;
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function brl(val) {
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val) || 0);
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function toast(msg, type = 'default') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'warn'
+        ? 'bg-amber-600 text-white'
+        : 'bg-zinc-900 text-white';
+      el.className = `${colors} rounded-lg px-4 py-2.5 text-xs font-medium shadow-lg transition-opacity`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    // Tabs Navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        renderTabs();
+      });
+    });
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = `tab-btn rounded-md px-3 py-1.5 text-xs font-medium transition ${
+          active ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+        }`;
+      });
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`view-${currentTab}`).classList.remove('hidden');
+    }
+
+    // Render KPIs & Kanban
+    function renderOrders() {
+      const confirmed = state.orders.filter(o => o.status !== 'quote');
+      const totalRevenue = confirmed.reduce((acc, o) => acc + Number(o.totalPrice), 0);
+      const totalNetProfit = confirmed.reduce((acc, o) => {
+        const netAfterFee = Number(o.totalPrice) * (1 - (Number(o.channelFeePercent || 0) / 100));
+        return acc + (netAfterFee - Number(o.totalCost));
+      }, 0);
+      const inProd = state.orders.filter(o => ['queued', 'printing', 'post_processing'].includes(o.status)).length;
+      const lowStock = state.filaments.filter(f => f.active && f.weightCurrent <= 250).length;
+
+      document.getElementById('kpi-cards').innerHTML = `
+        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <p class="text-xs font-medium text-zinc-500">Pedidos Fechados (Total)</p>
+          <p class="mt-1 text-2xl font-bold text-zinc-900">${brl(totalRevenue)}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <p class="text-xs font-medium text-zinc-500">Lucro Líquido Real Estimado</p>
+          <p class="mt-1 text-2xl font-bold text-emerald-600">${brl(totalNetProfit)}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <p class="text-xs font-medium text-zinc-500">Na Produção Agora</p>
+          <p class="mt-1 text-2xl font-bold text-blue-600">${inProd} pedidos</p>
+        </div>
+        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <p class="text-xs font-medium text-zinc-500">Rolos Abaixo de 250g</p>
+          <p class="mt-1 text-2xl font-bold ${lowStock > 0 ? 'text-amber-600' : 'text-zinc-900'}">${lowStock}</p>
+        </div>
+      `;
+
+      const board = document.getElementById('kanban-board');
+      board.innerHTML = STATUS_COLUMNS.map((col, idx) => {
+        const items = state.orders.filter(o => o.status === col.key);
+        const prevCol = STATUS_COLUMNS[idx - 1];
+        const nextCol = STATUS_COLUMNS[idx + 1];
+
+        const cardsHtml = items.length === 0
+          ? `<p class="py-6 text-center text-xs text-zinc-400">Nenhum pedido</p>`
+          : items.map(o => {
+              const cust = state.customers.find(c => c.id === o.customerId);
+              const fil = state.filaments.find(f => f.id === o.filamentId);
+              const pri = state.printers.find(p => p.id === o.printerId);
+              const totalG = o.weightG * o.quantity;
+              const remainingPay = Math.max(0, o.totalPrice - (o.depositPaid || 0));
+
+              return `
+                <div class="rounded-lg border border-zinc-200 bg-white p-3 shadow-sm space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-zinc-400">${esc(o.code)} • ${esc(o.salesChannel)}</span>
+                    <span class="text-xs font-bold text-emerald-600">${brl(o.totalPrice)}</span>
+                  </div>
+
+                  <div>
+                    <p class="text-sm font-semibold leading-snug text-zinc-900">${esc(o.partName)} <span class="text-zinc-500 font-normal">(${o.quantity}x)</span></p>
+                    <p class="text-xs text-zinc-500">${esc(cust ? cust.name : 'Cliente avulso')}</p>
+                  </div>
+
+                  ${fil ? `
+                    <div class="flex items-center gap-1.5 text-xs text-zinc-600">
+                      <span class="h-2.5 w-2.5 shrink-0 rounded-full border border-zinc-300" style="background:${esc(fil.hexColor)}"></span>
+                      <span class="truncate">${esc(fil.material)} ${esc(fil.colorName)} • ${totalG}g</span>
+                    </div>
+                  ` : ''}
+
+                  <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                    <span>${pri ? esc(pri.name) : ''}</span>
+                    <span>${remainingPay > 0 ? 'Falta ' + brl(remainingPay) : 'Pago 100%'}</span>
+                  </div>
+
+                  ${o.failedWeightG > 0 ? `<div class="rounded bg-red-50 px-2 py-1 text-[11px] font-medium text-red-600">Perda falha: ${o.failedWeightG}g</div>` : ''}
+
+                  <div class="flex flex-wrap items-center justify-between gap-1 border-t border-zinc-100 pt-2">
+                    <div class="flex items-center gap-1">
+                      <button onclick="openQuoteModal(${o.id})" title="Orçamento WhatsApp / PDF" class="rounded border border-zinc-200 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                        Orçamento
+                      </button>
+                      ${o.status === 'printing' ? `
+                        <button onclick="reportFailure(${o.id})" class="rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-100">
+                          Falha
+                        </button>
+                      ` : ''}
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                      ${prevCol ? `<button onclick="moveOrder(${o.id}, '${prevCol.key}')" title="Voltar" class="rounded border border-zinc-200 px-1.5 py-1 text-[11px] text-zinc-500 hover:bg-zinc-50">←</button>` : ''}
+                      ${nextCol ? `<button onclick="moveOrder(${o.id}, '${nextCol.key}')" class="rounded bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-zinc-800">Avançar →</button>` : ''}
+                      <button onclick="deleteOrder(${o.id})" title="Excluir" class="rounded px-1.5 py-1 text-[11px] text-zinc-400 hover:text-red-600">✕</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="flex min-w-[240px] flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-100/60 p-3">
+            <div class="flex items-center justify-between">
+              <span class="rounded-md border px-2 py-0.5 text-xs font-semibold ${col.badge}">${col.label}</span>
+              <span class="text-xs font-semibold text-zinc-500">${items.length}</span>
+            </div>
+            <div class="flex flex-col gap-2.5">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Order Actions
+    function moveOrder(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+
+      if (['printing', 'post_processing', 'ready'].includes(newStatus) && !order.filamentDeducted) {
+        const fil = state.filaments.find(f => f.id === order.filamentId);
+        if (fil) {
+          const used = order.weightG * order.quantity;
+          fil.weightCurrent = Math.max(0, fil.weightCurrent - used);
+          order.filamentDeducted = true;
+          toast(`Baixa automática: -${used}g de ${fil.material} ${fil.colorName}`);
+          if (fil.weightCurrent <= 250) {
+            toast(`Atenção: restam apenas ${fil.weightCurrent}g de ${fil.material} ${fil.colorName}!`, 'warn');
+          }
+        }
+      }
+      persist();
+    }
+
+    function reportFailure(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const g = Number(window.prompt('Quantos gramas foram perdidos na falha de impressão?', '25'));
+      if (g > 0) {
+        order.failedWeightG = (order.failedWeightG || 0) + g;
+        const fil = state.filaments.find(f => f.id === order.filamentId);
+        if (fil) {
+          fil.weightCurrent = Math.max(0, fil.weightCurrent - g);
+          const costPerG = fil.pricePaid / fil.weightInitial;
+          order.totalCost = Number((order.totalCost + g * costPerG).toFixed(2));
+        }
+        toast(`Falha registrada: -${g}g descontados do estoque.`, 'warn');
+        persist();
+      }
+    }
+
+    function deleteOrder(orderId) {
+      if (!confirm('Excluir este pedido?')) return;
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      persist();
+    }
+
+    // New Order Modal & Real-time Calculator
+    function openOrderModal() {
+      const custSel = document.getElementById('ord-customer');
+      custSel.innerHTML = `<option value="">-- Cadastrar novo ao lado --</option>` +
+        state.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+
+      const filSel = document.getElementById('ord-filament');
+      const activeFils = state.filaments.filter(f => f.active);
+      if (activeFils.length === 0) {
+        toast('Cadastre ao menos um filamento ativo antes!', 'warn');
+        currentTab = 'filaments';
+        renderTabs();
+        return;
+      }
+      filSel.innerHTML = activeFils.map(f =>
+        `<option value="${f.id}">${esc(f.material)} ${esc(f.colorName)} (${f.weightCurrent}g)</option>`
+      ).join('');
+
+      const priSel = document.getElementById('ord-printer');
+      if (state.printers.length === 0) {
+        toast('Cadastre ao menos uma impressora antes!', 'warn');
+        currentTab = 'printers';
+        renderTabs();
+        return;
+      }
+      priSel.innerHTML = state.printers.map(p =>
+        `<option value="${p.id}">${esc(p.name)} (${p.watts}W)</option>`
+      ).join('');
+
+      toggleNewCustomer();
+      updateOrderPreview();
+      openModal('modal-order');
+    }
+
+    function toggleNewCustomer() {
+      const hasSelected = Boolean(document.getElementById('ord-customer').value);
+      document.getElementById('new-customer-fields').style.opacity = hasSelected ? '0.4' : '1';
+    }
+
+    function applyChannelFee() {
+      const sel = document.getElementById('ord-channel');
+      const fee = sel.options[sel.selectedIndex].dataset.fee;
+      document.getElementById('ord-fee').value = fee;
+      updateOrderPreview();
+    }
+
+    function calculateCurrentOrderPreview() {
+      const filId = Number(document.getElementById('ord-filament').value);
+      const priId = Number(document.getElementById('ord-printer').value);
+      const fil = state.filaments.find(f => f.id === filId);
+      const pri = state.printers.find(p => p.id === priId);
+      if (!fil || !pri) return { cost: 0, price: 0, profit: 0, matCost: 0, energyMachine: 0, laborExtras: 0 };
+
+      const qty = Math.max(1, Number(document.getElementById('ord-qty').value) || 1);
+      const weightG = Math.max(1, Number(document.getElementById('ord-weight').value) || 1);
+      const minutes = Math.max(1, Number(document.getElementById('ord-minutes').value) || 1);
+      const postMin = Math.max(0, Number(document.getElementById('ord-post').value) || 0);
+      const extras = Math.max(0, Number(document.getElementById('ord-extras').value) || 0);
+      const margin = Math.max(0, Number(document.getElementById('ord-margin').value) || 0);
+      const fee = Math.max(0, Number(document.getElementById('ord-fee').value) || 0);
+      const customPriceRaw = document.getElementById('ord-custom-price').value;
+
+      const wasteFactor = 1 + (state.settings.wastePercent / 100);
+      const costPerG = fil.pricePaid / fil.weightInitial;
+      const matCost = (weightG * qty) * wasteFactor * costPerG;
+
+      const hours = minutes / 60;
+      const energyCost = (pri.watts / 1000) * hours * state.settings.kwhPrice;
+      const machineCost = hours * pri.depreciationPerHour;
+      const energyMachine = energyCost + machineCost;
+
+      const laborExtras = ((postMin / 60) * state.settings.laborHourCost) + extras;
+      const totalCost = matCost + energyMachine + laborExtras;
+
+      const basePrice = totalCost * (1 + margin / 100);
+      const feeFactor = Math.max(0.05, 1 - fee / 100);
+      const suggestedPrice = basePrice / feeFactor;
+
+      const finalPrice = customPriceRaw ? Number(customPriceRaw) : suggestedPrice;
+      const netRevenue = finalPrice * (1 - fee / 100);
+      const netProfit = netRevenue - totalCost;
+
+      return { cost: totalCost, price: finalPrice, profit: netProfit, matCost, energyMachine, laborExtras };
+    }
+
+    function updateOrderPreview() {
+      const p = calculateCurrentOrderPreview();
+      document.getElementById('prev-breakdown-mat').textContent = `Material: ${brl(p.matCost)}`;
+      document.getElementById('prev-breakdown-energy').textContent = `Energia + Máq.: ${brl(p.energyMachine)}`;
+      document.getElementById('prev-breakdown-labor').textContent = `Pós + Extras: ${brl(p.laborExtras)}`;
+      document.getElementById('prev-cost').textContent = brl(p.cost);
+      document.getElementById('prev-price').textContent = brl(p.price);
+      document.getElementById('prev-profit').textContent = brl(p.profit);
+    }
+
+    function saveOrder(e) {
+      e.preventDefault();
+      let customerId = Number(document.getElementById('ord-customer').value);
+      const newCustName = document.getElementById('ord-new-cust-name').value.trim();
+
+      if (!customerId) {
+        if (!newCustName) {
+          toast('Selecione um cliente ou digite o nome do novo cliente.', 'warn');
+          return;
+        }
+        customerId = state.nextIds.customer++;
+        state.customers.push({
+          id: customerId,
+          name: newCustName,
+          whatsapp: document.getElementById('ord-new-cust-phone').value.trim(),
+          notes: ''
+        });
+      }
+
+      const calc = calculateCurrentOrderPreview();
+      const code = `PED-${String(state.nextIds.orderCodeNum++).padStart(4, '0')}`;
+
+      state.orders.unshift({
+        id: state.nextIds.order++,
+        code,
+        customerId,
+        partName: document.getElementById('ord-part').value.trim(),
+        quantity: Number(document.getElementById('ord-qty').value),
+        filamentId: Number(document.getElementById('ord-filament').value),
+        printerId: Number(document.getElementById('ord-printer').value),
+        weightG: Number(document.getElementById('ord-weight').value),
+        printMinutes: Number(document.getElementById('ord-minutes').value),
+        postMinutes: Number(document.getElementById('ord-post').value) || 0,
+        extrasCost: Number(document.getElementById('ord-extras').value) || 0,
+        failedWeightG: 0,
+        filamentDeducted: false,
+        salesChannel: document.getElementById('ord-channel').value,
+        channelFeePercent: Number(document.getElementById('ord-fee').value) || 0,
+        totalCost: Number(calc.cost.toFixed(2)),
+        totalPrice: Number(calc.price.toFixed(2)),
+        depositPaid: Number(document.getElementById('ord-deposit').value) || 0,
+        dueDate: document.getElementById('ord-due').value || null,
+        status: 'quote',
+        createdAt: new Date().toISOString(),
+      });
+
+      document.getElementById('order-form').reset();
+      closeModal('modal-order');
+      toast(`Pedido ${code} criado!`);
+      persist();
+    }
+
+    // Quote / WhatsApp Modal
+    function openQuoteModal(orderId) {
+      activeQuoteOrderId = orderId;
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const cust = state.customers.find(c => c.id === o.customerId);
+      const fil = state.filaments.find(f => f.id === o.filamentId);
+      const statusLabel = STATUS_COLUMNS.find(s => s.key === o.status)?.label || o.status;
+      const remaining = Math.max(0, o.totalPrice - (o.depositPaid || 0));
+
+      document.getElementById('quote-content').innerHTML = `
+        <div class="rounded-lg border border-zinc-200 p-4 space-y-3 text-sm">
+          <div class="flex items-center justify-between border-b border-zinc-100 pb-2">
+            <div>
+              <p class="font-bold text-base">Orçamento / Pedido ${esc(o.code)}</p>
+              <p class="text-xs text-zinc-500">Cliente: ${esc(cust ? cust.name : '-')}</p>
+            </div>
+            <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold">${esc(statusLabel)}</span>
+          </div>
+
+          <div class="space-y-1">
+            <p class="font-medium">${o.quantity}x ${esc(o.partName)}</p>
+            <p class="text-xs text-zinc-500">Material: ${fil ? esc(fil.material + ' ' + fil.colorName) : '-'}</p>
+            ${o.dueDate ? `<p class="text-xs text-zinc-500">Previsão de entrega: ${o.dueDate.split('-').reverse().join('/')}</p>` : ''}
+          </div>
+
+          <div class="border-t border-zinc-100 pt-2 space-y-1">
+            <div class="flex justify-between"><span>Valor Total</span><span class="font-semibold">${brl(o.totalPrice)}</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Sinal / Pago</span><span>- ${brl(o.depositPaid || 0)}</span></div>
+            <div class="flex justify-between text-base font-bold border-t border-zinc-100 pt-1">
+              <span>Restante</span><span>${brl(remaining)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('modal-quote');
+    }
+
+    function copyWhatsAppQuote() {
+      const o = state.orders.find(x => x.id === activeQuoteOrderId);
+      if (!o) return;
+      const cust = state.customers.find(c => c.id === o.customerId);
+      const fil = state.filaments.find(f => f.id === o.filamentId);
+      const statusLabel = STATUS_COLUMNS.find(s => s.key === o.status)?.label || o.status;
+      const remaining = Math.max(0, o.totalPrice - (o.depositPaid || 0));
+
+      const msg = [
+        `*Resumo do Pedido ${o.code}*`,
+        `Cliente: ${cust ? cust.name : '-'}`,
+        `Status: *${statusLabel}*`,
+        `--------------------------`,
+        `Peça: ${o.quantity}x ${o.partName}`,
+        `Material: ${fil ? fil.material + ' ' + fil.colorName : '-'}`,
+        o.dueDate ? `Previsão: ${o.dueDate.split('-').reverse().join('/')}` : null,
+        `--------------------------`,
+        `Valor Total: *${brl(o.totalPrice)}*`,
+        o.depositPaid > 0 ? `Sinal pago: ${brl(o.depositPaid)}` : null,
+        `Restante a pagar: *${brl(remaining)}*`
+      ].filter(Boolean).join('\n');
+
+      navigator.clipboard.writeText(msg).then(() => toast('Mensagem copiada para o WhatsApp!'));
+    }
+
+    // Filaments
+    function renderFilaments() {
+      const grid = document.getElementById('filaments-grid');
+      grid.innerHTML = state.filaments.map(f => {
+        const pct = Math.max(0, Math.min(100, Math.round((f.weightCurrent / f.weightInitial) * 100)));
+        const isLow = f.active && f.weightCurrent <= 250;
+        const costG = (f.pricePaid / f.weightInitial).toFixed(3);
+
+        return `
+          <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3 ${!f.active ? 'opacity-50' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="h-4 w-4 shrink-0 rounded-full border border-zinc-300" style="background:${esc(f.hexColor)}"></span>
+                <div>
+                  <h4 class="text-sm font-bold leading-tight">${esc(f.material)} ${esc(f.colorName)}</h4>
+                  <p class="text-xs text-zinc-500">${esc(f.brand)} • R$ ${costG}/g</p>
+                </div>
+              </div>
+              ${isLow ? '<span class="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">Acabando</span>' : ''}
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-medium">
+                <span>${f.weightCurrent}g / ${f.weightInitial}g</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-100">
+                <div class="h-full ${isLow ? 'bg-red-500' : 'bg-zinc-900'}" style="width:${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="calibrateFilament(${f.id})" class="flex-1 rounded-md border border-zinc-200 py-1.5 text-xs font-medium hover:bg-zinc-50">
+                Ajustar Balança
+              </button>
+              <button onclick="toggleFilamentActive(${f.id})" class="rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-500 hover:bg-zinc-50">
+                ${f.active ? 'Arquivar' : 'Reativar'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFilamentModal() { openModal('modal-filament'); }
+
+    function saveFilament(e) {
+      e.preventDefault();
+      const weight = Number(document.getElementById('fil-weight').value);
+      state.filaments.unshift({
+        id: state.nextIds.filament++,
+        brand: document.getElementById('fil-brand').value.trim(),
+        material: document.getElementById('fil-material').value.trim(),
+        colorName: document.getElementById('fil-color').value.trim(),
+        hexColor: document.getElementById('fil-hex').value,
+        weightInitial: weight,
+        weightCurrent: weight,
+        pricePaid: Number(document.getElementById('fil-price').value),
+        active: true,
+      });
+      e.target.reset();
+      closeModal('modal-filament');
+      toast('Material adicionado ao estoque!');
+      persist();
+    }
+
+    function calibrateFilament(id) {
+      const f = state.filaments.find(x => x.id === id);
+      if (!f) return;
+      const val = window.prompt(`Peso líquido atual em gramas (${f.material} ${f.colorName}):`, f.weightCurrent);
+      if (val !== null && val !== '' && Number(val) >= 0) {
+        f.weightCurrent = Number(val);
+        persist();
+      }
+    }
+
+    function toggleFilamentActive(id) {
+      const f = state.filaments.find(x => x.id === id);
+      if (f) { f.active = !f.active; persist(); }
+    }
+
+    // Printers
+    function renderPrinters() {
+      const grid = document.getElementById('printers-grid');
+      grid.innerHTML = state.printers.map(p => `
+        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <h4 class="text-base font-bold">${esc(p.name)}</h4>
+              <p class="text-xs text-zinc-500">${esc(p.model)}</p>
+            </div>
+            <button onclick="deletePrinter(${p.id})" class="text-xs text-zinc-400 hover:text-red-600">✕</button>
+          </div>
+          <div class="flex justify-between text-xs text-zinc-600">
+            <span>Potência: <b>${p.watts}W</b></span>
+            <span>Depreciação: <b>${brl(p.depreciationPerHour)}/h</b></span>
+          </div>
+          <select onchange="changePrinterStatus(${p.id}, this.value)" class="w-full rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium">
+            <option value="idle" ${p.status === 'idle' ? 'selected' : ''}>🟢 Livre / Disponível</option>
+            <option value="printing" ${p.status === 'printing' ? 'selected' : ''}>🔵 Imprimindo</option>
+            <option value="maintenance" ${p.status === 'maintenance' ? 'selected' : ''}>🟠 Em Manutenção</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function openPrinterModal() { openModal('modal-printer'); }
+
+    function savePrinter(e) {
+      e.preventDefault();
+      state.printers.push({
+        id: state.nextIds.printer++,
+        name: document.getElementById('pri-name').value.trim(),
+        model: document.getElementById('pri-model').value.trim(),
+        watts: Number(document.getElementById('pri-watts').value),
+        depreciationPerHour: Number(document.getElementById('pri-dep').value),
+        status: 'idle'
+      });
+      e.target.reset();
+      closeModal('modal-printer');
+      toast('Impressora cadastrada!');
+      persist();
+    }
+
+    function changePrinterStatus(id, status) {
+      const p = state.printers.find(x => x.id === id);
+      if (p) { p.status = status; persist(); }
+    }
+
+    function deletePrinter(id) {
+      if (!confirm('Remover impressora?')) return;
+      state.printers = state.printers.filter(p => p.id !== id);
+      persist();
+    }
+
+    // Customers
+    function renderCustomers() {
+      const tbody = document.getElementById('customers-table');
+      tbody.innerHTML = state.customers.map(c => {
+        const cleanPhone = (c.whatsapp || '').replace(/\D/g, '');
+        return `
+          <tr>
+            <td class="px-4 py-3 font-medium">${esc(c.name)}</td>
+            <td class="px-4 py-3">
+              ${cleanPhone
+                ? `<a href="https://wa.me/55${cleanPhone}" target="_blank" class="text-emerald-600 hover:underline">${esc(c.whatsapp)}</a>`
+                : '<span class="text-zinc-400">-</span>'}
+            </td>
+            <td class="px-4 py-3 text-zinc-500">${esc(c.notes || '-')}</td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="deleteCustomer(${c.id})" class="text-xs text-zinc-400 hover:text-red-600">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCustomerModal() { openModal('modal-customer'); }
+
+    function saveCustomer(e) {
+      e.preventDefault();
+      state.customers.push({
+        id: state.nextIds.customer++,
+        name: document.getElementById('cus-name').value.trim(),
+        whatsapp: document.getElementById('cus-phone').value.trim(),
+        notes: document.getElementById('cus-notes').value.trim(),
+      });
+      e.target.reset();
+      closeModal('modal-customer');
+      toast('Cliente cadastrado!');
+      persist();
+    }
+
+    function deleteCustomer(id) {
+      if (!confirm('Excluir cliente?')) return;
+      state.customers = state.customers.filter(c => c.id !== id);
+      persist();
+    }
+
+    // Settings
+    function renderSettings() {
+      document.getElementById('set-kwh').value = state.settings.kwhPrice;
+      document.getElementById('set-waste').value = state.settings.wastePercent;
+      document.getElementById('set-labor').value = state.settings.laborHourCost;
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.kwhPrice = Number(document.getElementById('set-kwh').value);
+      state.settings.wastePercent = Number(document.getElementById('set-waste').value);
+      state.settings.laborHourCost = Number(document.getElementById('set-labor').value);
+      toast('Configurações salvas!');
+      persist();
+    }
+
+    function resetDemoData() {
+      if (!confirm('Isso apagará seus dados atuais e restaurará os exemplos iniciais. Continuar?')) return;
+      state = getDefaultState();
+      persist();
+      toast('Dados restaurados!');
+    }
+
+    // Backup JSON
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-erp-3d-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.orders || !parsed.filaments) throw new Error('Formato inválido');
+          state = parsed;
+          persist();
+          toast('Backup restaurado com sucesso!');
+        } catch {
+          toast('Arquivo de backup inválido.', 'warn');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Modals Helpers
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderOrders();
+      renderFilaments();
+      renderPrinters();
+      renderCustomers();
+      renderSettings();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

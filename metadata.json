@@ -1,0 +1,6 @@
+{
+  "name": "PrintFlow 3D",
+  "description": "Gerenciador de pedidos, calculadora de custos 3D, estoque de filamentos, impressoras e clientes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
