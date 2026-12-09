@@ -208,7 +208,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                   value={newCustomerName}
                   onChange={(e) => setNewCustomerName(e.target.value)}
                   placeholder="Nome"
-                  className="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-base focus:border-zinc-900 focus:outline-none"
                 />
               </div>
               <div>
@@ -220,7 +220,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                   value={newCustomerPhone}
                   onChange={(e) => setNewCustomerPhone(e.target.value)}
                   placeholder="11999999999"
-                  className="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-300 px-2.5 py-2 text-base focus:border-zinc-900 focus:outline-none"
                 />
               </div>
             </div>
@@ -237,7 +237,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 value={partName}
                 onChange={(e) => setPartName(e.target.value)}
                 placeholder="Ex: Organizador Gridfinity 4x4"
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -250,7 +250,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
@@ -264,7 +264,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
               value={source}
               onChange={(e) => setSource(e.target.value)}
               placeholder="https://makerworld.com/... ou Printables / Drive"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
             />
           </div>
 
@@ -277,7 +277,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Bico 0.4mm, suporte árvore, 20% infill, embalagem para presente..."
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
             />
           </div>
 
@@ -290,7 +290,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 required
                 value={filamentId}
                 onChange={(e) => setFilamentId(Number(e.target.value))}
-                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               >
                 {activeFilaments.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -307,7 +307,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 required
                 value={printerId}
                 onChange={(e) => setPrinterId(Number(e.target.value))}
-                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               >
                 {printers.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -329,7 +329,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 required
                 value={weightG}
                 onChange={(e) => setWeightG(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -342,7 +342,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 required
                 value={printMinutes}
                 onChange={(e) => setPrintMinutes(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -354,7 +354,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 min={0}
                 value={postMinutes}
                 onChange={(e) => setPostMinutes(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -367,7 +367,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 min={0}
                 value={extrasCost}
                 onChange={(e) => setExtrasCost(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
@@ -380,7 +380,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
               <select
                 value={salesChannel}
                 onChange={(e) => handleChannelChange(e.target.value)}
-                className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-base focus:border-zinc-900 focus:outline-none"
               >
                 {SALES_CHANNELS.map((ch) => (
                   <option key={ch.value} value={ch.value}>
@@ -400,7 +400,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 max={60}
                 value={channelFeePercent}
                 onChange={(e) => setChannelFeePercent(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -412,7 +412,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 min={0}
                 value={marginPercent}
                 onChange={(e) => setMarginPercent(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -426,7 +426,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 value={customPrice}
                 onChange={(e) => setCustomPrice(e.target.value)}
                 placeholder="Automático"
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
@@ -442,7 +442,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 min={0}
                 value={depositPaid}
                 onChange={(e) => setDepositPaid(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -453,7 +453,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>

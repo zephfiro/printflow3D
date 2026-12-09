@@ -103,7 +103,7 @@ export const ActionDialog: React.FC<ActionDialogProps> = ({ config, onClose }) =
                 min={config.min ?? 0}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           )}
@@ -119,7 +119,7 @@ export const ActionDialog: React.FC<ActionDialogProps> = ({ config, onClose }) =
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder={config.placeholder}
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           )}

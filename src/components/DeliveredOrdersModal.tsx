@@ -120,7 +120,7 @@ export const DeliveredOrdersModal: React.FC<DeliveredOrdersModalProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filtrar por código, peça, cliente..."
-                className="w-56 rounded-lg border border-zinc-200 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none sm:w-64"
+                className="w-56 rounded-lg border border-zinc-200 bg-white py-1.5 pl-8 pr-3 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none sm:w-64"
               />
             </div>
             <button

@@ -82,20 +82,22 @@ export const FilamentModal: React.FC<FilamentModalProps> = ({
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="Ex: 3D Lab, Voolt"
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Material *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={material}
                 onChange={(e) => setMaterial(e.target.value)}
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
-              />
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
+              >
+                <option value="PLA">PLA</option>
+                <option value="PETG">PETG</option>
+              </select>
             </div>
           </div>
 
@@ -110,7 +112,7 @@ export const FilamentModal: React.FC<FilamentModalProps> = ({
                 value={colorName}
                 onChange={(e) => setColorName(e.target.value)}
                 placeholder="Ex: Preto Fosco"
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -121,7 +123,7 @@ export const FilamentModal: React.FC<FilamentModalProps> = ({
                 type="color"
                 value={hexColor}
                 onChange={(e) => setHexColor(e.target.value)}
-                className="h-9 w-full cursor-pointer rounded-md border border-zinc-300 p-1"
+                className="h-10 w-full cursor-pointer rounded-md border border-zinc-300 p-1"
               />
             </div>
           </div>
@@ -137,7 +139,7 @@ export const FilamentModal: React.FC<FilamentModalProps> = ({
                 required
                 value={weightInitial}
                 onChange={(e) => setWeightInitial(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
@@ -151,7 +153,7 @@ export const FilamentModal: React.FC<FilamentModalProps> = ({
                 required
                 value={pricePaid}
                 onChange={(e) => setPricePaid(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
@@ -232,57 +234,57 @@ export const PrinterModal: React.FC<PrinterModalProps> = ({
             <label className="mb-1 block text-xs font-medium text-zinc-700">
               Apelido *
             </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Bambu A1 #02"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Modelo *
-            </label>
-            <input
-              type="text"
-              required
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="Ex: Bambu Lab A1 Combo"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">
-                Consumo Médio (W)
-              </label>
               <input
-                type="number"
-                min={10}
+                type="text"
                 required
-                value={watts}
-                onChange={(e) => setWatts(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex: Bambu A1 #02"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700">
-                Depreciação/hora (R$)
+                Modelo *
               </label>
               <input
-                type="number"
-                step="0.1"
-                min={0}
+                type="text"
                 required
-                value={depreciationPerHour}
-                onChange={(e) => setDepreciationPerHour(Number(e.target.value))}
-                className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="Ex: Bambu Lab A1 Combo"
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
               />
             </div>
-          </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Consumo Médio (W)
+                </label>
+                <input
+                  type="number"
+                  min={10}
+                  required
+                  value={watts}
+                  onChange={(e) => setWatts(Number(e.target.value))}
+                  className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Depreciação/hora (R$)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  required
+                  value={depreciationPerHour}
+                  onChange={(e) => setDepreciationPerHour(Number(e.target.value))}
+                  className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+            </div>
           <button
             type="submit"
             className="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800"
@@ -356,7 +358,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
             />
           </div>
           <div>
@@ -368,7 +370,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="11999999999"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
             />
           </div>
           <div>
@@ -380,7 +382,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="São Paulo - SP"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
             />
           </div>
           <button

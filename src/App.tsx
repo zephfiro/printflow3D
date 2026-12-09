@@ -521,6 +521,23 @@ export default function App() {
     }));
   };
 
+  const handleDeleteFilament = (filamentId: number, label: string) => {
+    setDialogConfig({
+      type: 'confirm',
+      title: 'Excluir Filamento',
+      message: `Deseja excluir "${label}" do estoque?`,
+      confirmLabel: 'Excluir',
+      danger: true,
+      onConfirm: () => {
+        setState((prev) => ({
+          ...prev,
+          filaments: prev.filaments.filter((f) => f.id !== filamentId),
+        }));
+        showToast('Filamento excluído!');
+      },
+    });
+  };
+
   // Printer handlers
   const handleSavePrinter = (data: {
     name: string;
@@ -794,7 +811,7 @@ export default function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar peça, cliente ou código..."
-                    className="w-56 rounded-lg border border-zinc-200 bg-white py-2 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none sm:w-64"
+                    className="w-56 rounded-lg border border-zinc-200 bg-white py-2 pl-8 pr-3 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none sm:w-64"
                   />
                 </div>
                 <button
@@ -1210,11 +1227,26 @@ export default function App() {
                             </p>
                           </div>
                         </div>
-                        {isLow && (
-                          <span className="text-xs font-semibold text-red-600">
-                            Acabando
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {isLow && (
+                            <span className="text-xs font-semibold text-red-600">
+                              Acabando
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteFilament(
+                                f.id,
+                                `${f.material} ${f.colorName}`,
+                              )
+                            }
+                            title="Excluir filamento"
+                            className="rounded p-1 text-zinc-400 transition hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="space-y-1">
@@ -1345,7 +1377,7 @@ export default function App() {
                           e.target.value as PrinterStatus,
                         )
                       }
-                      className="w-full rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 focus:border-zinc-900 focus:outline-none"
+                      className="w-full rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-base font-medium text-zinc-800 focus:border-zinc-900 focus:outline-none"
                     >
                       <option value="idle">Livre / Disponível</option>
                       <option value="printing">Imprimindo</option>
@@ -1470,7 +1502,7 @@ export default function App() {
                       required
                       value={kwhInput}
                       onChange={(e) => setKwhInput(Number(e.target.value))}
-                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1484,7 +1516,7 @@ export default function App() {
                       required
                       value={wasteInput}
                       onChange={(e) => setWasteInput(Number(e.target.value))}
-                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1498,7 +1530,7 @@ export default function App() {
                       required
                       value={laborInput}
                       onChange={(e) => setLaborInput(Number(e.target.value))}
-                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
+                      className="font-mono-num w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-zinc-900 focus:outline-none"
                     />
                   </div>
                 </div>
